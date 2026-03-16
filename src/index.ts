@@ -3,8 +3,8 @@ import { logger } from 'hono/logger'
 import { cors } from 'hono/cors'
 import { compare, hash } from 'bcryptjs';
 import { getUsers, writeUser } from '../lib/db/functions';
-import { signToken } from '../lib/auth/jwt';
-import { setCookie } from 'hono/cookie';
+import { signToken, verifyToken } from '../lib/auth/jwt';
+import { getCookie, setCookie } from 'hono/cookie';
 
 const app = new Hono();
 app.use(logger(), cors());
@@ -111,4 +111,18 @@ app.post("/login", async (c) => {
   }
 })
 
+app.get("/auth-status", async (c) => {
+  const token = getCookie(c, "auth_token");
+
+  if (!token) {
+    return c.json({ authenticated: false }, 200);
+  }
+
+  try {
+    await verifyToken(token);
+    return c.json({ authenticated: true }, 200);
+  } catch {
+    return c.json({ authenticated: false }, 200);
+  }
+});
 export default app
